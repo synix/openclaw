@@ -7,6 +7,16 @@
  * @see Carbonell & Goldstein, "The Use of MMR, Diversity-Based Reranking" (1998)
  */
 
+/*
+   Maximal Marginal Relevance (MMR) 最大边际相关性重排序(reranking)
+
+  - Maximal → 最大
+  - Marginal → 边际
+  - Relevance → 相关性
+
+  核心思想：每次选下一条结果时，不只看它和 query 有多相关，还要看它和已选结果有多不同。在相关性和多样性之间取一个平衡，避免返回一堆重复内容。
+*/
+
 export type MMRItem = {
   id: string;
   score: number;
@@ -192,6 +202,8 @@ export function applyMMRToHybridResults<
   if (results.length === 0) {
     return results;
   }
+
+  // itemById 就是个临时查找表：进去之前把 id → 原始对象 存起来，MMR 重排完拿着 id 去查找表里取回原始对象，保证返回类型不丢字段。
 
   // Create a map from ID to original item for type-safe retrieval
   const itemById = new Map<string, T>();

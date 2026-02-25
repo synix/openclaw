@@ -742,6 +742,9 @@ export abstract class MemoryManagerEmbeddingOps extends MemoryManagerSyncOps {
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i];
       const embedding = embeddings[i] ?? [];
+
+      // 也就是说 id 是由 来源 + 文件路径 + 起止行号 + 内容hash + embedding模型 拼接后算出的确定性哈希。
+      // 同一个 chunk 只要这些要素不变，id 就不变，这样 INSERT ... ON CONFLICT(id) DO UPDATE 就能实现幂等的 upsert — 内容没变不会重复插入，内容变了会原地更新。
       const id = hashText(
         `${options.source}:${entry.path}:${chunk.startLine}:${chunk.endLine}:${chunk.hash}:${this.provider.model}`,
       );

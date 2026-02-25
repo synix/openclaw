@@ -53,8 +53,20 @@ export function ensureMemoryIndexSchema(params: {
 
   let ftsAvailable = false;
   let ftsError: string | undefined;
+
+  /*
+    SQLite 本身不带全文搜索。FTS5 是 SQLite 官方提供的扩展模块，启用后才能用 CREATE VIRTUAL TABLE ... USING fts5(...) 创建建全文搜索虚表(VIRTUAL TABLE)，
+    bm25()、highlight()、snippet() 这些函数都是跟着 FTS5 一起来的。
+  */
+
   if (params.ftsEnabled) {
+    // params.ftsTable 的默认值是 "chunks_fts"
     try {
+      /*
+        text — 唯一被 FTS5 索引的字段，搜索时 MATCH 匹配的就是它
+        UNINDEXED — 标记这些字段只是"存着"，不参与全文搜索。id、path、source、model、start_line、end_line 都是元数据，查出来用于定位和过滤，BM25 不会对它们计算相关性
+        所以这张表的设计就是：只对 text 做全文索引，其余字段搭便车存储，省得再 JOIN 一张普通表去拿元数据。
+      */
       params.db.exec(
         `CREATE VIRTUAL TABLE IF NOT EXISTS ${params.ftsTable} USING fts5(\n` +
           `  text,\n` +

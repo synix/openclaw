@@ -119,6 +119,7 @@ export async function mergeHybridResults(params: {
   }
 
   const merged = Array.from(byId.values()).map((entry) => {
+    // 简单的线性加权融合：score = vectorWeight * vectorScore + textWeight * textScore
     const score = params.vectorWeight * entry.vectorScore + params.textWeight * entry.textScore;
     return {
       path: entry.path,

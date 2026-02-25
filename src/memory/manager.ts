@@ -230,6 +230,9 @@ export class MemoryIndexManager extends MemoryManagerEmbeddingOps implements Mem
       Math.max(1, Math.floor(maxResults * hybrid.candidateMultiplier)),
     );
 
+
+    // (FTS) Full-Text Search： 全文搜索
+
     // FTS-only mode: no embedding provider available
     if (!this.provider) {
       if (!this.fts.enabled || !this.fts.available) {
@@ -247,6 +250,11 @@ export class MemoryIndexManager extends MemoryManagerEmbeddingOps implements Mem
         searchTerms.map((term) => this.searchKeyword(term, candidates).catch(() => [])),
       );
 
+      /*
+        👆上面的代码用多个关键词分别搜了一遍，每个关键词返回一组结果，同一个 chunk 可能被多个关键词命中。
+        这里遍历所有结果集，按 id 去重，同一个 chunk 只保留最高分的那条。
+      */
+
       // Merge and deduplicate results, keeping highest score for each chunk
       const seenIds = new Map<string, (typeof resultSets)[0][0]>();
       for (const results of resultSets) {
@@ -258,6 +266,7 @@ export class MemoryIndexManager extends MemoryManagerEmbeddingOps implements Mem
         }
       }
 
+      // 去重后的结果按分数降序排列 → 过滤掉低于阈值的 → 截取前 N 条返回。
       const merged = [...seenIds.values()]
         .toSorted((a, b) => b.score - a.score)
         .filter((entry) => entry.score >= minScore)
@@ -283,6 +292,7 @@ export class MemoryIndexManager extends MemoryManagerEmbeddingOps implements Mem
     const merged = await this.mergeHybridResults({
       vector: vectorResults,
       keyword: keywordResults,
+      // 默认情况下语义搜索占7成权重，关键词搜索占3成
       vectorWeight: hybrid.vectorWeight,
       textWeight: hybrid.textWeight,
       mmr: hybrid.mmr,
